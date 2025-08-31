@@ -2,9 +2,13 @@
   "name": "JustLauncher",
   "version": "1.0.0",
   "description": "",
-  "main": "main.js",
+  "main": "src/index.js",
   "scripts": {
+    "start": "electron ./src/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "electron": "^37.4.0"
+  }
 }
