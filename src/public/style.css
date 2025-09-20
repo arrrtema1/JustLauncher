@@ -16,10 +16,20 @@ body {
     background: #475577;
 }
 
-footer {
-    margin-top: auto;
+.footer {
     position: absolute;
     bottom: 10px;
+    display: inline-grid;
+    gap: 5px;
+}
+
+.status {
+    color: #D48522;
+    text-align: center;
+    transition: transform 0.3s ease;
+}
+.status:hover {
+    transform: translateY(-1px);
 }
 
 .play {
@@ -28,15 +38,36 @@ footer {
     justify-content: center;
     gap: 10px;
     background: #FFAA33;
-    border-radius: 5px;
+    transition: background-color 0.5s ease, transform 0.3s ease;
     border: 3px solid black;
+    border-radius: 5px;
     width: 770px;
     height: 50px;
     font-size: 36px;
-
+}
+.play:hover {
+    background: #D48522;
+    transform: translateY(-2px);
 }
     .play img {
         height: 32px;
+    }
+
+.text {}
+    .text b {
+        font-size: 18px;
+        font-weight: 900;
+    }
+    .text i {
+        display: block;
+        margin-left: 15px;
+    }
+    .text a {
+        text-decoration: none;
+        color: #28324E;
+    }
+    .text a:active {
+        color: #FFAA33;
     }
 
 .title {

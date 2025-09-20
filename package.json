@@ -1,14 +1,27 @@
 {
   "name": "JustLauncher",
   "version": "1.0.0",
-  "description": "",
+  "author": "Artem Vasilev · Artem153",
+  "description": "Just Minecraft launcher",
   "main": "src/index.js",
+  "build": {
+    "appId": "com.artem153.justlauncher",
+    "productName": "JustLauncher",
+    "executableName": "JustLauncher",
+    "win": {
+      "target": "nsis",
+      "icon": "public/assets/icon.ico"
+    }
+  },
   "scripts": {
     "start": "electron ./src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "rimraf dist && electron-builder",
+    "test": "rimraf dist && set DEBUG=1 && electron-builder --publish=never"
   },
   "private": true,
-  "dependencies": {
-    "electron": "^37.4.0"
+  "devDependencies": {
+    "electron": "^37.4.0",
+    "electron-builder": "^26.0.12",
+    "rimraf": "^6.0.1"
   }
 }
