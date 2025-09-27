@@ -7,13 +7,13 @@ async function createWindow () {
 
   switch (process.platform) {
     case 'win32':
-      iconPath = path.join(__dirname, 'public', 'assets', 'icon.ico'); // Windows
+      iconPath = path.join(__dirname, '../', 'public', 'assets', 'icon.ico'); // Windows
       break;
     case 'darwin':
-      iconPath = path.join(__dirname, 'public', 'assets', 'icon.icns'); // macOS
+      iconPath = path.join(__dirname, '../', 'public', 'assets', 'icon.icns'); // macOS
       break;
     default:
-      iconPath = path.join(__dirname, 'public', 'assets', 'icon.png'); // Linux
+      iconPath = path.join(__dirname, '../', 'public', 'assets', 'icon.png'); // Linux
   }
 
   const win = new BrowserWindow({
@@ -27,12 +27,10 @@ async function createWindow () {
   })
   if (Number(process.env.DEBUG) === 1) win.webContents.openDevTools()
 
-  await win.loadFile(path.join(__dirname, 'index.html')); // ок в asar
+  await win.loadFile(path.join(__dirname, '../', 'pages', 'index.html')); // ок в asar
 
   // Убрал меню
-  win.removeMenu()
-  win.setTitle("JustLauncher · by Artem153");
-
+  win.removeMenu();
 }
 
 ipcMain.handle('startGame', async (event, command) => {
