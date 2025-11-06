@@ -1,0 +1,39 @@
+@font-face {
+    font-family: 'Minecraft';
+    src: url('../fonts/minecraft.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
+
+* {
+    font-family: "Minecraft", sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 400;
+    font-style: normal;
+}
+
+body {
+    background: #475577;
+}
+
+.title {
+    display: flex;
+    justify-content: center;
+    font-weight: 700;
+}
+    .title img {
+        height: 35px;
+    }
+.mods-text {}
+    .mods-text h1 {
+        display: flex;
+        justify-content: center;
+        font-weight: 700;
+        margin: 20px 0 0;
+    }
+    .mods-text h6 {
+        display: flex;
+        justify-content: right;
+        font-weight: 700;
+        margin: 5px;
+    }
