@@ -50,3 +50,37 @@ document.addEventListener('DOMContentLoaded', function() {
 function navigate (page) {
   window.location.href = page;
 }
+
+async function downloadMinecraft(versionId) {
+  const status = document.querySelector('.status');
+
+  if (status) {
+    status.textContent = `Скачиваем Minecraft ${versionId}...`;
+    status.classList.remove('hidden');
+  }
+
+  try {
+    const result = await window.electronAPI.downloadVersion(versionId);
+
+    if (status) {
+      if (result.success) {
+        status.textContent = `✅ ${result.message}`;
+        status.style.color = '#4CAF50';
+      } else {
+        status.textContent = `❌ Ошибка: ${result.message}`;
+        status.style.color = '#f44336';
+      }
+
+      // Автоскрытие через 5 секунд
+      setTimeout(() => {
+        if (status) status.classList.add('hidden');
+      }, 5000);
+    }
+
+  } catch (error) {
+    if (status) {
+      status.textContent = `❌ Ошибка: ${error.message}`;
+      status.style.color = '#f44336';
+    }
+  }
+}

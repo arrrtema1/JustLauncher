@@ -37,7 +37,7 @@ async function createWindow () {
 }
 
 downloadVersion = async (url, filename) => {
-  const appFolder = path.join(__dirname, 'downloads');
+  const appFolder = path.join(__dirname, '..', 'downloads');
 
   if (!fs.existsSync(appFolder)) {
     fs.mkdirSync(appFolder, { recursive: true });
@@ -64,6 +64,7 @@ downloadVersion = async (url, filename) => {
   }
 }
 
+// Открывашка игры
 ipcMain.handle('startGame', async (event, command) => {
   return new Promise((resolve) => {
     exec(command, (error, stdout, stderr) => {
@@ -84,6 +85,39 @@ ipcMain.handle('open-external-link', async (event, url) => {
   } catch (error) {
     return { success: false, message: error.message };
   }
+});
+
+ipcMain.handle('download-version', async (event, versionId) => {
+    try {
+        // Получаем манифест версий
+        const manifestUrl = 'https://launchermeta.mojang.com/mc/game/version_manifest.json';
+        const response = await fetch(manifestUrl);
+        const manifest = await response.json();
+
+        // Ищем нужную версию
+        const versionInfo = manifest.versions.find(v => v.id === versionId);
+        if (!versionInfo) {
+            return { success: false, message: `Версия ${versionId} не найдена` };
+        }
+
+        // Получаем детальную информацию
+        const versionResponse = await fetch(versionInfo.url);
+        const versionData = await versionResponse.json();
+
+        // Скачиваем клиент
+        const clientUrl = versionData.downloads.client.url;
+        const filePath = await downloadVersion(clientUrl, `minecraft_${versionId}.jar`);
+
+        return {
+            success: true,
+            message: `Версия ${versionId} скачана!`,
+            path: filePath
+        };
+
+    } catch (error) {
+        console.error('Ошибка скачивания:', error);
+        return { success: false, message: error.message };
+    }
 });
 
 app.whenReady().then(() => {
