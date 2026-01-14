@@ -1,5 +1,5 @@
 {
-  "name": "JustLauncher",
+  "name": "justlauncher",
   "version": "1.0.0",
   "author": "Artem Vasilev · Artem153",
   "description": "Just Minecraft launcher",
@@ -23,5 +23,8 @@
     "electron": "^37.4.0",
     "electron-builder": "^26.0.12",
     "rimraf": "^6.0.1"
+  },
+  "dependencies": {
+    "node-fetch": "^2.7.0"
   }
 }

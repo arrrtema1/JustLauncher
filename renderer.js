@@ -1,4 +1,4 @@
-async function startGame() {
+  async function startGame() {
   const command = 'calc';
 
   const status = document.querySelector('.status');
