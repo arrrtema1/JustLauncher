@@ -1,7 +1,10 @@
 const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { Launch, Mojang } = require('minecraft-java-core');
+const crypto = require('crypto');
+const { Launch } = require('minecraft-java-core');
+
+app.setName('JustLauncher');
 
 let mainWindow;
 let activeLauncher = null;
@@ -65,11 +68,24 @@ async function launchMinecraft(rawOptions) {
 
   try {
     writeSettings(options);
-    const authenticator = await Mojang.login(options.username);
+    // Minecraft offline UUIDs must be stable, otherwise single-player inventory
+    // and player data can appear to reset between launches.
+    const uuidBytes = crypto
+      .createHash('md5')
+      .update(`OfflinePlayer:${options.username}`, 'utf8')
+      .digest();
+    uuidBytes[6] = (uuidBytes[6] & 0x0f) | 0x30;
+    uuidBytes[8] = (uuidBytes[8] & 0x3f) | 0x80;
+    const offlineUuid = uuidBytes.toString('hex');
 
-    if (authenticator.error) {
-      throw new Error(authenticator.errorMessage || authenticator.error);
-    }
+    const authenticator = {
+      access_token: offlineUuid,
+      client_token: offlineUuid,
+      uuid: offlineUuid,
+      name: options.username,
+      user_properties: '{}',
+      meta: { online: false, type: 'Mojang' }
+    };
 
     const launcher = new Launch();
     activeLauncher = launcher;
