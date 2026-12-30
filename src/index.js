@@ -12,6 +12,17 @@ let launchInProgress = false;
 
 const getDataDirectory = () => app.getPath('userData');
 const getMinecraftDirectory = () => path.join(getDataDirectory(), 'minecraft');
+
+function isVersionInstalled(version) {
+  const versionDirectory = path.join(getMinecraftDirectory(), 'versions', version);
+  const versionJson = path.join(versionDirectory, `${version}.json`);
+  const versionJar = path.join(versionDirectory, `${version}.jar`);
+
+  // Metadata and client JAR are the minimum indicators of an installed version.
+  // minecraft-java-core still verifies the remaining libraries/assets/runtime
+  // and downloads anything missing when Launch() is called.
+  return fs.existsSync(versionJson) && fs.existsSync(versionJar);
+}
 const getSettingsPath = () => path.join(getDataDirectory(), 'settings.json');
 
 function readSettings() {
@@ -124,8 +135,11 @@ async function launchMinecraft(rawOptions) {
       activeLauncher = null;
     });
 
+    const versionInstalled = isVersionInstalled(options.version);
     sendToRenderer('launcher-status', {
-      message: `Подготовка Minecraft ${options.version}…`
+      message: versionInstalled
+        ? `Minecraft ${options.version} найден. Проверка файлов и подготовка запуска…`
+        : `Minecraft ${options.version} не установлен. Скачивание файлов…`
     });
 
     launcher.Launch({
