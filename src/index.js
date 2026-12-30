@@ -198,6 +198,29 @@ async function launchMinecraft(rawOptions) {
       java: { type: 'jre' },
       loader: { enable: false },
       downloadFileMultiple: 5,
+      // minecraft-java-core удаляет все файлы игровой папки, не входящие в bundle,
+      // если verify=true. Эти файлы и каталоги принадлежат пользователю.
+      ignored: [
+        'options.txt',
+        'options.txt_old',
+        'optionsof.txt',
+        'optionsshaders.txt',
+        'optionsvivecraft.txt',
+        'servers.dat',
+        'servers.dat_old',
+        'saves',
+        'resourcepacks',
+        'shaderpacks',
+        'screenshots',
+        'server-resource-packs',
+        'logs',
+        'crash-reports',
+        'config',
+        'mods',
+        'launcher_profiles.json',
+        'launcher_profiles_microsoft_store.json',
+        '.fabric'
+      ],
       verify: true
     };
 
