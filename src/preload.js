@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   saveSettings: (settings) => ipcRenderer.invoke('save-settings', settings),
   launchGame: (options) => ipcRenderer.invoke('launch-game', options),
   openExternalLink: (url) => ipcRenderer.invoke('open-external-link', url),
+  getLogPath: () => ipcRenderer.invoke('get-log-path'),
+  openLogFolder: () => ipcRenderer.invoke('open-log-folder'),
   onProgress: (callback) => subscribe('launcher-progress', callback),
   onStatus: (callback) => subscribe('launcher-status', callback),
   onLog: (callback) => subscribe('launcher-log', callback)
