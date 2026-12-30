@@ -1,6 +1,6 @@
 {
   "name": "justlauncher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Artem Vasilev · Artem153",
   "description": "Just Minecraft launcher",
   "main": "src/index.js",
@@ -25,6 +25,6 @@
     "rimraf": "^6.0.1"
   },
   "dependencies": {
-    "node-fetch": "^2.7.0"
+    "minecraft-java-core": "4.2.9"
   }
 }
