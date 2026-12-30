@@ -231,6 +231,7 @@ async function launchMinecraft(rawOptions) {
       java: launchOptions.java,
       loader: launchOptions.loader,
       verify: launchOptions.verify,
+      ignored: launchOptions.ignored,
       expectedGameDirectory: getMinecraftDirectory()
     });
 
