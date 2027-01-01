@@ -15,7 +15,8 @@ let minecraftVersionsFetchedAt = 0;
 const DEFAULT_SETTINGS = {
   theme: 'system',
   accent: '#65D69A',
-  selectedProfileId: null
+  selectedProfileId: null,
+  versionTypes: { snapshot: false, old_beta: false, old_alpha: false }
 };
 
 async function readJson(filePath, fallback) {
@@ -129,6 +130,13 @@ ipcMain.handle('settings:update', async (_event, patch) => {
   if (['light', 'dark', 'system'].includes(patch.theme)) next.theme = patch.theme;
   if (typeof patch.accent === 'string' && /^#[0-9a-f]{6}$/i.test(patch.accent)) {
     next.accent = patch.accent;
+  }
+  if (patch.versionTypes && typeof patch.versionTypes === 'object' && !Array.isArray(patch.versionTypes)) {
+    next.versionTypes = {
+      snapshot: typeof patch.versionTypes.snapshot === 'boolean' ? patch.versionTypes.snapshot : Boolean(current.versionTypes?.snapshot),
+      old_beta: typeof patch.versionTypes.old_beta === 'boolean' ? patch.versionTypes.old_beta : Boolean(current.versionTypes?.old_beta),
+      old_alpha: typeof patch.versionTypes.old_alpha === 'boolean' ? patch.versionTypes.old_alpha : Boolean(current.versionTypes?.old_alpha)
+    };
   }
 
   await writeJson(SETTINGS_FILE(), next);
