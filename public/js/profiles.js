@@ -2,8 +2,14 @@ const grid = document.getElementById('profiles-grid');
 const emptyState = document.getElementById('empty-state');
 const dialog = document.getElementById('create-dialog');
 const statusMessage = document.getElementById('status-message');
+const versionSelect = document.getElementById('game-version');
+const versionStatus = document.getElementById('version-status');
+const retryVersionsButton = document.getElementById('retry-versions');
+const submitCreateButton = document.getElementById('submit-create');
 let profiles = [];
 let selectedProfileId = null;
+let versionsLoaded = false;
+let versionsLoading = false;
 
 const eraForVersion = (version) => {
   const major = Number(version.split('.')[1]);
@@ -57,15 +63,9 @@ function renderProfiles() {
     menu.className = 'profile-menu';
     menu.type = 'button';
     menu.textContent = '⋯';
-    menu.title = 'Удалить профиль';
-    menu.addEventListener('click', async (event) => {
-      event.stopPropagation();
-      if (!confirm('Удалить профиль «' + profile.name + '»?')) return;
-      await window.electronAPI.deleteProfile(profile.id);
-      if (selectedProfileId === profile.id) selectedProfileId = null;
-      await refreshProfiles();
-      showStatus('Профиль удалён.');
-    });
+    menu.title = 'Меню профиля пока недоступно';
+    menu.setAttribute('aria-label', 'Меню профиля пока недоступно');
+    menu.disabled = true;
     titleRow.append(title, menu);
     const version = document.createElement('div');
     version.className = 'profile-version';
@@ -109,9 +109,56 @@ async function selectProfile(id) {
   }
 }
 
+async function loadMinecraftVersions(forceRefresh = false) {
+  if (versionsLoading || (versionsLoaded && !forceRefresh)) return;
+  versionsLoading = true;
+  versionSelect.disabled = true;
+  submitCreateButton.disabled = true;
+  retryVersionsButton.classList.add('hidden');
+  versionStatus.textContent = 'Загружаем версии с официального сервера Minecraft…';
+
+  try {
+    const versions = await window.electronAPI.getMinecraftVersions(forceRefresh);
+    const groups = [
+      ['release', 'Release'],
+      ['snapshot', 'Snapshot'],
+      ['old_beta', 'Old Beta'],
+      ['old_alpha', 'Old Alpha']
+    ];
+    versionSelect.innerHTML = '';
+
+    for (const [type, label] of groups) {
+      const entries = versions.filter(version => version.type === type);
+      if (!entries.length) continue;
+      const group = document.createElement('optgroup');
+      group.label = label;
+      for (const version of entries) {
+        const option = document.createElement('option');
+        option.value = version.id;
+        option.textContent = version.id;
+        group.append(option);
+      }
+      versionSelect.append(group);
+    }
+
+    if (!versionSelect.options.length) throw new Error('Официальный список версий оказался пустым.');
+    versionsLoaded = true;
+    versionSelect.disabled = false;
+    submitCreateButton.disabled = false;
+    versionStatus.textContent = 'Доступны все версии из официального манифеста Minecraft.';
+  } catch (error) {
+    versionSelect.innerHTML = '<option value="">Не удалось загрузить версии</option>';
+    versionStatus.textContent = error.message || 'Не удалось получить список версий Minecraft.';
+    retryVersionsButton.classList.remove('hidden');
+  } finally {
+    versionsLoading = false;
+  }
+}
+
 function openDialog() {
   dialog.showModal();
   document.getElementById('profile-name').focus();
+  loadMinecraftVersions();
 }
 function closeDialog() { dialog.close(); }
 
@@ -119,12 +166,17 @@ document.getElementById('open-create').addEventListener('click', openDialog);
 document.getElementById('empty-create').addEventListener('click', openDialog);
 document.getElementById('close-create').addEventListener('click', closeDialog);
 document.getElementById('cancel-create').addEventListener('click', closeDialog);
+retryVersionsButton.addEventListener('click', () => loadMinecraftVersions(true));
 
 document.getElementById('create-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const name = document.getElementById('profile-name').value.trim();
-  const gameVersion = document.getElementById('game-version').value;
+  const gameVersion = versionSelect.value;
   const loader = document.querySelector('input[name="loader"]:checked').value;
+  if (!gameVersion) {
+    versionStatus.textContent = 'Сначала выбери версию Minecraft.';
+    return;
+  }
   try {
     const profile = await window.electronAPI.createProfile({ name, gameVersion, loader });
     selectedProfileId = profile.id;
