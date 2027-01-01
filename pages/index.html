@@ -61,11 +61,13 @@
         <label class="type-option"><input type="radio" name="loader" value="fabric"><span class="type-icon">Fa</span><strong>Fabric</strong><small>Лёгкий модлоадер</small></label>
       </div>
       <label class="field-label" for="game-version">Версия Minecraft</label>
-      <select id="game-version" class="text-input">
-        <option>1.21.6</option><option>1.21.5</option><option>1.21.4</option><option>1.20.1</option><option>1.19.2</option><option>1.18.2</option><option>1.16.5</option><option>1.12.2</option>
+      <select id="game-version" class="text-input" disabled>
+        <option value="">Загрузка списка версий…</option>
       </select>
+      <p class="version-status" id="version-status" role="status">Список загружается с официального сервера Minecraft.</p>
+      <button type="button" class="button button-quiet version-retry hidden" id="retry-versions">Повторить загрузку</button>
       <p class="form-note">Сейчас создаётся только профиль. Игровые файлы будут загружены при первом запуске.</p>
-      <div class="modal-actions"><button type="button" class="button button-quiet" id="cancel-create">Отмена</button><button type="submit" class="button button-primary">Создать профиль</button></div>
+      <div class="modal-actions"><button type="button" class="button button-quiet" id="cancel-create">Отмена</button><button type="submit" class="button button-primary" id="submit-create" disabled>Создать профиль</button></div>
     </form>
   </dialog>
   <script src="../public/js/profiles.js"></script>
