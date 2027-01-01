@@ -10,6 +10,7 @@ let profiles = [];
 let selectedProfileId = null;
 let versionsLoaded = false;
 let versionsLoading = false;
+let versionTypes = { snapshot: false, old_beta: false, old_alpha: false };
 
 const eraForVersion = (version) => {
   const major = Number(version.split('.')[1]);
@@ -119,17 +120,28 @@ async function loadMinecraftVersions(forceRefresh = false) {
 
   try {
     const versions = await window.electronAPI.getMinecraftVersions(forceRefresh);
+    const showExtras = versionTypes.snapshot || versionTypes.old_beta || versionTypes.old_alpha;
     const groups = [
-      ['release', 'Release'],
-      ['snapshot', 'Snapshot'],
-      ['old_beta', 'Old Beta'],
-      ['old_alpha', 'Old Alpha']
+      ['release', 'Release', true],
+      ['snapshot', 'Snapshot', versionTypes.snapshot],
+      ['old_beta', 'Old Beta', versionTypes.old_beta],
+      ['old_alpha', 'Old Alpha', versionTypes.old_alpha]
     ];
     versionSelect.innerHTML = '';
 
-    for (const [type, label] of groups) {
+    for (const [type, label, enabled] of groups) {
+      if (!enabled) continue;
       const entries = versions.filter(version => version.type === type);
       if (!entries.length) continue;
+      if (type === 'release' && !showExtras) {
+        for (const version of entries) {
+          const option = document.createElement('option');
+          option.value = version.id;
+          option.textContent = version.id;
+          versionSelect.append(option);
+        }
+        continue;
+      }
       const group = document.createElement('optgroup');
       group.label = label;
       for (const version of entries) {
@@ -198,6 +210,7 @@ document.getElementById('launch-button').addEventListener('click', async () => {
 (async () => {
   try {
     const settings = await window.electronAPI.getSettings();
+    versionTypes = settings.versionTypes || versionTypes;
     document.documentElement.dataset.theme = settings.theme === 'system'
       ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
       : settings.theme;
