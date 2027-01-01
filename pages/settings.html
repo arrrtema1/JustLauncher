@@ -10,7 +10,7 @@
 <body>
   <div class="app-shell">
     <aside class="sidebar">
-      <a class="brand" href="index.html"><span class="brand-mark">J</span><span>JUST<span class="brand-light">LAUNCHER</span></span></a>
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span>JustLauncher</span></a>
       <div class="sidebar-label">LIBRARY</div>
       <nav class="side-nav">
         <a class="nav-item" href="index.html"><span class="nav-icon">▦</span> Профили</a>
@@ -18,7 +18,7 @@
       </nav>
       <div class="sidebar-bottom">
         <a class="nav-item active" href="settings.html"><span class="nav-icon">⚙</span> Настройки</a>
-        <div class="sidebar-version">JUSTLAUNCHER <span>v1.0.0</span></div>
+        <div class="sidebar-version">JustLauncher <span>v1.0.0</span></div>
       </div>
     </aside>
     <main class="main-content settings-content">
@@ -39,6 +39,24 @@
               <input type="color" id="custom-accent" value="#65D69A" title="Свой цвет">
             </div>
           </div>
+        </div>
+      </section>
+      <section class="settings-section version-settings-section">
+        <div><h2>Версии Minecraft</h2><p>Какие типы версий показывать при создании профиля.</p></div>
+        <div class="settings-panel">
+          <label class="setting-row setting-toggle">
+            <span><strong>Snapshot</strong><span>Снапшоты — тестовые версии будущих обновлений.</span></span>
+            <input type="checkbox" id="show-snapshots">
+          </label>
+          <label class="setting-row setting-toggle">
+            <span><strong>Old Beta</strong><span>Старые бета-версии Minecraft.</span></span>
+            <input type="checkbox" id="show-old-beta">
+          </label>
+          <label class="setting-row setting-toggle">
+            <span><strong>Old Alpha</strong><span>Старые альфа-версии Minecraft.</span></span>
+            <input type="checkbox" id="show-old-alpha">
+          </label>
+          <p class="settings-hint">Release отображаются всегда. Если включены дополнительные типы, Release будет отдельной группой. Если все три выключены, заголовок Release скрывается.</p>
         </div>
       </section>
       <p class="status-message" id="settings-status" role="status"></p>
