@@ -1,10 +1,49 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Settings · JustLauncher</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self';">
+  <link rel="stylesheet" href="../public/css/app.css">
+  <title>Настройки · JustLauncher</title>
 </head>
 <body>
-    Settings of JustLauncher
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span>JUST<span class="brand-light">LAUNCHER</span></span></a>
+      <div class="sidebar-label">LIBRARY</div>
+      <nav class="side-nav">
+        <a class="nav-item" href="index.html"><span class="nav-icon">▦</span> Профили</a>
+        <a class="nav-item" href="mods.html"><span class="nav-icon">◇</span> Моды <span class="nav-soon">SOON</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="nav-item active" href="settings.html"><span class="nav-icon">⚙</span> Настройки</a>
+        <div class="sidebar-version">JUSTLAUNCHER <span>v1.0.0</span></div>
+      </div>
+    </aside>
+    <main class="main-content settings-content">
+      <header class="topbar"><div><div class="eyebrow">PREFERENCES</div><h1>Настройки</h1></div></header>
+      <section class="settings-section">
+        <div><h2>Внешний вид</h2><p>Настрой интерфейс под себя.</p></div>
+        <div class="settings-panel">
+          <div class="setting-row"><div><strong>Тема оформления</strong><span>Выбери светлую, тёмную или системную тему.</span></div>
+            <div class="segmented" id="theme-options"><button data-theme="system">Система</button><button data-theme="light">Светлая</button><button data-theme="dark">Тёмная</button></div>
+          </div>
+          <div class="setting-row"><div><strong>Акцентный цвет</strong><span>Используется для кнопок и активных элементов.</span></div>
+            <div class="accent-options">
+              <button class="accent-swatch" data-accent="#65D69A" style="--swatch:#65D69A" aria-label="Зелёный"></button>
+              <button class="accent-swatch" data-accent="#579BFF" style="--swatch:#579BFF" aria-label="Голубой"></button>
+              <button class="accent-swatch" data-accent="#A78BFA" style="--swatch:#A78BFA" aria-label="Фиолетовый"></button>
+              <button class="accent-swatch" data-accent="#FF9B50" style="--swatch:#FF9B50" aria-label="Оранжевый"></button>
+              <button class="accent-swatch" data-accent="#F16B73" style="--swatch:#F16B73" aria-label="Красный"></button>
+              <input type="color" id="custom-accent" value="#65D69A" title="Свой цвет">
+            </div>
+          </div>
+        </div>
+      </section>
+      <p class="status-message" id="settings-status" role="status"></p>
+    </main>
+  </div>
+  <script src="../public/js/settings.js"></script>
 </body>
 </html>
