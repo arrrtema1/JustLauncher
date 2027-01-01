@@ -1,50 +1,73 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-inline';" />
-
-    <link rel="stylesheet" href="../public/css/index.css" type="text/css">
-    <title>JustLauncher · by Artem153</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;">
+  <link rel="stylesheet" href="../public/css/app.css">
+  <title>JustLauncher</title>
 </head>
 <body>
-    <h1 class="title">
-      Welcome to JustLauncher!
-    </h1>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><span class="brand-mark">J</span><span>JUST<span class="brand-light">LAUNCHER</span></span></a>
+      <div class="sidebar-label">LIBRARY</div>
+      <nav class="side-nav">
+        <a class="nav-item active" href="index.html"><span class="nav-icon">▦</span> Профили</a>
+        <a class="nav-item" href="mods.html"><span class="nav-icon">◇</span> Моды <span class="nav-soon">SOON</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <a class="nav-item" href="settings.html"><span class="nav-icon">⚙</span> Настройки</a>
+        <div class="sidebar-version">JUSTLAUNCHER <span>v1.0.0</span></div>
+      </div>
+    </aside>
 
-    <div class="text">
-      <b>Why JustLauncher?</b> <br>
-      <i>Our launcher is free and no-ads, without miners and viruses, don't steal all your accounts. Even it <a href="#" onclick="openInBrowser('https://github.com/arrrtema1/JustLauncher')">open-source</a> and with community support.</i>
-    </div>
+    <main class="main-content">
+      <header class="topbar">
+        <div><div class="eyebrow">YOUR LIBRARY</div><h1>Профили</h1></div>
+        <button class="button button-primary" id="open-create">＋ Создать профиль</button>
+      </header>
 
-    <div class="footer">
-        <div class="status"></div>
-        <div class="options">
-            <label>
-              <select class="options">
-                <option value="no-version" class="disabled" disabled selected> Select version </option>
-                <option value="1.16.5"> 1.16.5 </option>
-                <option value="1.21.6"> 1.21.6 </option>
-              </select>
+      <section class="welcome-row">
+        <div><h2>Твои миры. Твои правила.</h2><p>Все установки Minecraft в одном месте.</p></div>
+        <div class="profile-count"><strong id="profile-count">0</strong><span>ПРОФИЛЕЙ</span></div>
+      </section>
 
-              <input type="text" placeholder="Enter name:">
+      <section id="profiles-grid" class="profiles-grid" aria-live="polite"></section>
+      <div id="empty-state" class="empty-state hidden">
+        <div class="empty-symbol">＋</div>
+        <h2>Пока здесь пусто</h2>
+        <p>Создай первый профиль Minecraft, чтобы начать.</p>
+        <button class="button button-primary" id="empty-create">Создать профиль</button>
+      </div>
 
-              <button onclick="navigate('mods.html')" class="mods"><img src="../public/images/mods.png" alt=""> &nbsp;Mods</button>
-              <button onclick="downloadMinecraft('1.21.11')">Download</button>
-              <button onclick="navigate('settings.html')" class="settings"><img src="../public/images/settings.png" alt=""> &nbsp;Settings</button>
-            </label>
-        </div>
+      <section class="launch-bar">
+        <div class="launch-selected"><span class="status-dot"></span><div><span class="eyebrow">ВЫБРАННЫЙ ПРОФИЛЬ</span><strong id="selected-name">Не выбран</strong></div></div>
+        <button class="button button-primary launch-button" id="launch-button" disabled>Играть <span>→</span></button>
+      </section>
+      <p class="status-message" id="status-message" role="status"></p>
+    </main>
+  </div>
 
-    <button class="play" onclick="startGame()">
-        <img src="../public/play_images/CraftingTable.png" alt="">
-        <img src="../public/play_images/Grindstone.png" alt="">
-        <img src="../public/play_images/EnchantingTable.png" alt="">
-        &nbsp; Play! &nbsp;
-        <img src="../public/play_images/FtetchingTable.png" alt="">
-        <img src="../public/play_images/Furnace.png" alt="">
-        <img src="../public/play_images/MeltingFurnace.png" alt="">
-    </button>
-    </div>
-    <script src="../renderer.js"></script>
-  </body>
+  <dialog id="create-dialog" class="modal">
+    <form id="create-form" method="dialog">
+      <div class="modal-heading"><div><div class="eyebrow">NEW INSTALLATION</div><h2>Создать профиль</h2></div><button type="button" class="icon-button" id="close-create" aria-label="Закрыть">×</button></div>
+      <label class="field-label" for="profile-name">Название профиля</label>
+      <input id="profile-name" class="text-input" maxlength="40" placeholder="Например, Survival" required>
+      <div class="field-label">Тип установки</div>
+      <div class="type-grid">
+        <label class="type-option"><input type="radio" name="loader" value="vanilla" checked><span class="type-icon">V</span><strong>Vanilla</strong><small>Обычный Minecraft</small></label>
+        <label class="type-option"><input type="radio" name="loader" value="forge"><span class="type-icon">F</span><strong>Forge</strong><small>Модифицированная игра</small></label>
+        <label class="type-option"><input type="radio" name="loader" value="fabric"><span class="type-icon">Fa</span><strong>Fabric</strong><small>Лёгкий модлоадер</small></label>
+      </div>
+      <label class="field-label" for="game-version">Версия Minecraft</label>
+      <select id="game-version" class="text-input">
+        <option>1.21.6</option><option>1.21.5</option><option>1.21.4</option><option>1.20.1</option><option>1.19.2</option><option>1.18.2</option><option>1.16.5</option><option>1.12.2</option>
+      </select>
+      <p class="form-note">Сейчас создаётся только профиль. Игровые файлы будут загружены при первом запуске.</p>
+      <div class="modal-actions"><button type="button" class="button button-quiet" id="cancel-create">Отмена</button><button type="submit" class="button button-primary">Создать профиль</button></div>
+    </form>
+  </dialog>
+  <script src="../public/js/profiles.js"></script>
+</body>
 </html>
