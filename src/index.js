@@ -1,84 +1,183 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron/main');
-const path = require('path')
-const fs = require('fs')
-const fetch = require('node-fetch')
-const { exec } = require('child_process');
+const { app, BrowserWindow, ipcMain, shell } = require('electron/main');
+const path = require('path');
+const fs = require('fs/promises');
+const crypto = require('crypto');
 
-async function createWindow () {
-  let iconPath;
+const DATA_DIR = () => path.join(app.getPath('userData'), 'justlauncher');
+const PROFILES_DIR = () => path.join(DATA_DIR(), 'profiles');
+const SETTINGS_FILE = () => path.join(DATA_DIR(), 'settings.json');
 
-  switch (process.platform) {
-    case 'win32':
-      iconPath = path.join(__dirname, '../', 'public', 'assets', 'icon.ico'); // Windows
-      console.log("PC platform is Windows.")
-      break;
-    case 'darwin':
-      iconPath = path.join(__dirname, '../', 'public', 'assets', 'icon.icns'); // macOS
-      console.log("PC platform is MacOS.")
-      break;
-    default:
-      iconPath = path.join(__dirname, '../', 'public', 'assets', 'icon.png'); // Linux
-      console.log("PC platform is Linux.")
-  }
+const DEFAULT_SETTINGS = {
+  theme: 'system',
+  accent: '#65D69A',
+  selectedProfileId: null
+};
 
-  const win = new BrowserWindow({
-    width: 800,
-    height: 600,
-    resizable: false,
-    icon: iconPath,
-    webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
-    },
-  })
-
-  win.removeMenu();
-
-  await win.loadFile(path.join(__dirname, '../', 'pages', 'index.html')); // ок в asar
-}
-
-downloadVersion = async (url, filename) => {
-  const appFolder = path.join(__dirname, '..', 'downloads');
-
-  if (!fs.existsSync(appFolder)) {
-    fs.mkdirSync(appFolder, { recursive: true });
-  }
-
-  const filePath = path.join(appFolder, filename);
-
+async function readJson(filePath, fallback) {
   try {
-    const response = await fetch(url);
-
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-    }
-
-    const buffer = await response.buffer();
-    fs.writeFileSync(filePath, buffer);
-
-    console.log('✅ Сохранено в:', filePath);
-    return filePath;
-
+    return JSON.parse(await fs.readFile(filePath, 'utf8'));
   } catch (error) {
-    console.error('❌ Ошибка скачивания:', error);
+    if (error.code === 'ENOENT') return fallback;
     throw error;
   }
 }
 
-// Открывашка игры
-ipcMain.handle('startGame', async (event, command) => {
-  return new Promise((resolve) => {
-    exec(command, (error, stdout, stderr) => {
-      if (error) {
-        resolve({ success: false, message: error.message });
-      } else {
-        resolve({ success: true, message: stdout || 'Команда выполнена' });
-      }
-    });
+async function writeJson(filePath, data) {
+  await fs.mkdir(path.dirname(filePath), { recursive: true });
+  await fs.writeFile(filePath, JSON.stringify(data, null, 2), 'utf8');
+}
+
+async function getSettings() {
+  return { ...DEFAULT_SETTINGS, ...await readJson(SETTINGS_FILE(), {}) };
+}
+
+async function getProfiles() {
+  await fs.mkdir(PROFILES_DIR(), { recursive: true });
+  const entries = await fs.readdir(PROFILES_DIR(), { withFileTypes: true });
+  const profiles = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+    try {
+      profiles.push(await readJson(path.join(PROFILES_DIR(), entry.name), null));
+    } catch (error) {
+      console.error('Cannot read profile:', entry.name, error);
+    }
+  }
+  return profiles.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt);
+}
+
+function safeId(value) {
+  return typeof value === 'string' && /^[a-f0-9-]{36}$/i.test(value);
+}
+
+async function createWindow() {
+  let iconPath;
+  switch (process.platform) {
+    case 'win32':
+      iconPath = path.join(__dirname, '../public/assets/icon.ico');
+      break;
+    case 'darwin':
+      iconPath = path.join(__dirname, '../public/assets/icon.icns');
+      break;
+    default:
+      iconPath = path.join(__dirname, '../public/assets/icon.png');
+  }
+
+  const win = new BrowserWindow({
+    width: 1080,
+    height: 760,
+    minWidth: 820,
+    minHeight: 620,
+    backgroundColor: '#111311',
+    autoHideMenuBar: true,
+    icon: iconPath,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false
+    }
   });
+
+  await win.loadFile(path.join(__dirname, '../pages/index.html'));
+}
+
+ipcMain.handle('settings:get', async () => getSettings());
+
+ipcMain.handle('settings:update', async (_event, patch) => {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) {
+    throw new Error('Invalid settings payload');
+  }
+
+  const current = await getSettings();
+  const next = { ...current };
+
+  if (['light', 'dark', 'system'].includes(patch.theme)) next.theme = patch.theme;
+  if (typeof patch.accent === 'string' && /^#[0-9a-f]{6}$/i.test(patch.accent)) {
+    next.accent = patch.accent;
+  }
+
+  await writeJson(SETTINGS_FILE(), next);
+  return next;
 });
 
-// Обработчик для открытия ссылок в браузере
-ipcMain.handle('open-external-link', async (event, url) => {
+ipcMain.handle('profiles:list', async () => ({
+  profiles: await getProfiles(),
+  settings: await getSettings()
+}));
+
+ipcMain.handle('profiles:create', async (_event, input) => {
+  const name = typeof input?.name === 'string' ? input.name.trim().slice(0, 40) : '';
+  const gameVersion = typeof input?.gameVersion === 'string' ? input.gameVersion.trim() : '';
+  const loader = input?.loader;
+
+  if (!name) throw new Error('Введите название профиля');
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(gameVersion)) throw new Error('Некорректная версия Minecraft');
+  if (!['vanilla', 'forge', 'fabric'].includes(loader)) throw new Error('Некорректный тип установки');
+
+  const id = crypto.randomUUID();
+  const profile = {
+    id,
+    name,
+    gameVersion,
+    loader,
+    loaderVersion: null,
+    gameDir: path.join(PROFILES_DIR(), id, 'game'),
+    installed: false,
+    installState: 'not-installed',
+    createdAt: Date.now()
+  };
+
+  await writeJson(path.join(PROFILES_DIR(), id + '.json'), profile);
+  const settings = await getSettings();
+  await writeJson(SETTINGS_FILE(), { ...settings, selectedProfileId: id });
+
+  return profile;
+});
+
+ipcMain.handle('profiles:select', async (_event, id) => {
+  if (!safeId(id)) throw new Error('Некорректный профиль');
+  const profiles = await getProfiles();
+  if (!profiles.some(profile => profile.id === id)) throw new Error('Профиль не найден');
+  const settings = await getSettings();
+  await writeJson(SETTINGS_FILE(), { ...settings, selectedProfileId: id });
+  return { success: true };
+});
+
+ipcMain.handle('profiles:delete', async (_event, id) => {
+  if (!safeId(id)) throw new Error('Некорректный профиль');
+  const filePath = path.join(PROFILES_DIR(), id + '.json');
+  await fs.rm(filePath, { force: true });
+  const settings = await getSettings();
+  if (settings.selectedProfileId === id) {
+    await writeJson(SETTINGS_FILE(), { ...settings, selectedProfileId: null });
+  }
+  return { success: true };
+});
+
+ipcMain.handle('profiles:launch', async (_event, id) => {
+  if (!safeId(id)) throw new Error('Некорректный профиль');
+  const profile = (await getProfiles()).find(item => item.id === id);
+  if (!profile) throw new Error('Профиль не найден');
+
+  if (!profile.installed) {
+    return {
+      success: false,
+      code: 'INSTALL_REQUIRED',
+      message: 'При первом запуске нужно будет скачать Minecraft и необходимые файлы загрузчика. Установщик ещё не подключён.'
+    };
+  }
+
+  return {
+    success: false,
+    code: 'LAUNCHER_NOT_IMPLEMENTED',
+    message: 'Модуль запуска Minecraft ещё не подключён.'
+  };
+});
+
+ipcMain.handle('open-external-link', async (_event, url) => {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) {
+    return { success: false, message: 'Недопустимый URL' };
+  }
   try {
     await shell.openExternal(url);
     return { success: true };
@@ -87,51 +186,13 @@ ipcMain.handle('open-external-link', async (event, url) => {
   }
 });
 
-ipcMain.handle('download-version', async (event, versionId) => {
-    try {
-        // Получаем манифест версий
-        const manifestUrl = 'https://launchermeta.mojang.com/mc/game/version_manifest.json';
-        const response = await fetch(manifestUrl);
-        const manifest = await response.json();
-
-        // Ищем нужную версию
-        const versionInfo = manifest.versions.find(v => v.id === versionId);
-        if (!versionInfo) {
-            return { success: false, message: `Версия ${versionId} не найдена` };
-        }
-
-        // Получаем детальную информацию
-        const versionResponse = await fetch(versionInfo.url);
-        const versionData = await versionResponse.json();
-
-        // Скачиваем клиент
-        const clientUrl = versionData.downloads.client.url;
-        const filePath = await downloadVersion(clientUrl, `minecraft_${versionId}.jar`);
-
-        return {
-            success: true,
-            message: `Версия ${versionId} скачана!`,
-            path: filePath
-        };
-
-    } catch (error) {
-        console.error('Ошибка скачивания:', error);
-        return { success: false, message: error.message };
-    }
+app.whenReady().then(() => {
+  createWindow();
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
 });
 
-app.whenReady().then(() => {
-  createWindow()
-
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) {
-      createWindow()
-    }
-  })
-})
-
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
-    app.quit()
-  }
-})
+  if (process.platform !== 'darwin') app.quit();
+});
