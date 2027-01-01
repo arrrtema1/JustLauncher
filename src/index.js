@@ -6,6 +6,11 @@ const crypto = require('crypto');
 const DATA_DIR = () => path.join(app.getPath('userData'), 'justlauncher');
 const PROFILES_DIR = () => path.join(DATA_DIR(), 'profiles');
 const SETTINGS_FILE = () => path.join(DATA_DIR(), 'settings.json');
+const VERSION_MANIFEST_URL = 'https://piston-meta.mojang.com/mc/game/version_manifest_v2.json';
+const VERSION_CACHE_TTL = 30 * 60 * 1000;
+
+let minecraftVersionsCache = null;
+let minecraftVersionsFetchedAt = 0;
 
 const DEFAULT_SETTINGS = {
   theme: 'system',
@@ -29,6 +34,36 @@ async function writeJson(filePath, data) {
 
 async function getSettings() {
   return { ...DEFAULT_SETTINGS, ...await readJson(SETTINGS_FILE(), {}) };
+}
+
+async function getMinecraftVersions(forceRefresh = false) {
+  const cacheIsFresh = minecraftVersionsCache && Date.now() - minecraftVersionsFetchedAt < VERSION_CACHE_TTL;
+  if (cacheIsFresh && !forceRefresh) return minecraftVersionsCache;
+
+  const response = await fetch(VERSION_MANIFEST_URL, {
+    headers: { 'User-Agent': 'JustLauncher/1.0.0 (Minecraft version selector)' },
+    signal: AbortSignal.timeout(15000)
+  });
+  if (!response.ok) {
+    throw new Error('Сервер Minecraft вернул HTTP ' + response.status);
+  }
+
+  const manifest = await response.json();
+  if (!Array.isArray(manifest.versions)) {
+    throw new Error('Получен некорректный манифест версий Minecraft.');
+  }
+
+  const supportedTypes = new Set(['release', 'snapshot', 'old_beta', 'old_alpha']);
+  const versions = manifest.versions
+    .filter(version => version && typeof version.id === 'string' && supportedTypes.has(version.type))
+    .map(version => ({ id: version.id, type: version.type, releaseTime: version.releaseTime }))
+    .sort((a, b) => new Date(b.releaseTime).getTime() - new Date(a.releaseTime).getTime());
+
+  if (!versions.length) throw new Error('В манифесте не найдено ни одной версии Minecraft.');
+
+  minecraftVersionsCache = versions;
+  minecraftVersionsFetchedAt = Date.now();
+  return versions;
 }
 
 async function getProfiles() {
@@ -100,6 +135,10 @@ ipcMain.handle('settings:update', async (_event, patch) => {
   return next;
 });
 
+ipcMain.handle('minecraft:versions', async (_event, forceRefresh = false) => {
+  return getMinecraftVersions(Boolean(forceRefresh));
+});
+
 ipcMain.handle('profiles:list', async () => ({
   profiles: await getProfiles(),
   settings: await getSettings()
@@ -111,7 +150,9 @@ ipcMain.handle('profiles:create', async (_event, input) => {
   const loader = input?.loader;
 
   if (!name) throw new Error('Введите название профиля');
-  if (!/^\d+\.\d+(?:\.\d+)?$/.test(gameVersion)) throw new Error('Некорректная версия Minecraft');
+  if (!/^\d+\.\d+(?:\.\d+)?$/.test(gameVersion) && !/^[\w.-]+$/.test(gameVersion)) {
+    throw new Error('Некорректная версия Minecraft');
+  }
   if (!['vanilla', 'forge', 'fabric'].includes(loader)) throw new Error('Некорректный тип установки');
 
   const id = crypto.randomUUID();
